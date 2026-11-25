@@ -1,0 +1,19 @@
+{
+  "Role": "arn:aws:iam::654654140539:role/CafeRole",
+  "Rules": [
+    {
+      "ID": "ReplicateAllObjects",
+      "Status": "Enabled",
+      "Priority": 1,
+      "DeleteMarkerReplication": {
+        "Status": "Enabled"
+      },
+      "Destination": {
+        "Bucket": "arn:aws:s3:::cafe-aran-s3-dr-pt23-654654140539"
+      },
+      "Filter": {
+        "Prefix": ""
+      }
+    }
+  ]
+}
