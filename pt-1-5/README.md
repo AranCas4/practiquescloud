@@ -1,4 +1,4 @@
-﻿# Pt1.5 — Infraestructura bàsica a AWS amb Terraform
+# Pt1.5 — Infraestructura bàsica a AWS amb Terraform
 
 **Alumne:** Aran Casals (vazquez.casals.aran@gmail.com)  
 **Mòdul:** OPT Cloud Computing · ASIX2  
