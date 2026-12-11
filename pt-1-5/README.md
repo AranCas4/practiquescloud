@@ -1,37 +1,59 @@
-﻿# Práctica Pt 1.5 - Cloud Computing (AWS con Terraform)
+﻿# Pt1.5 — Infraestructura bàsica a AWS amb Terraform
 
-**Alumno:** Aran Casals (vazquez.casals.aran@gmail.com)  
-**Módulo:** OPT Cloud Computing - ASIX2  
-**Práctica:** A1 RA1 - Pt1.5
+**Alumne:** Aran Casals (vazquez.casals.aran@gmail.com)  
+**Mòdul:** OPT Cloud Computing · ASIX2  
+**Pràctica:** A1 RA1 · Pt1.5
 
-## Objetivo
-Desplegar una infraestructura básica en AWS usando Terraform que incluye:
-- 1 VPC con CIDR configurable
-- 2 subredes públicas y 2 subredes privadas (dinámicas con `count`)
-- Internet Gateway y tabla de rutas para las subredes públicas
-- Security Group con reglas de HTTP, SSH restringido, ICMP solo interno y egress total
-- Instancias EC2 públicas y privadas (cantidad configurable)
-- Bucket S3 creado condicionalmente mediante variable booleana
+## Objectiu
 
-## Estructura del proyecto
+Desplegar una infraestructura bàsica a AWS amb Terraform que inclou:
+- 1 VPC amb CIDR configurable
+- 2 subxarxes públiques i 2 subxarxes privades (dinàmiques amb `count`)
+- Internet Gateway i taula de rutes per a les subxarxes públiques
+- Security Group amb regles d'HTTP, SSH restringit, ICMP només intern i egress total
+- Instàncies EC2 públiques i privades (quantitat configurable)
+- Bucket S3 creat condicionalment mitjançant una variable booleana
+
+| Paràmetre | Valor |
+|---|---|
+| Regió | `us-east-1` (N. Virginia) |
+| VPC | `10.0.0.0/16` |
+| Subxarxes públiques | 2 (`10.0.0.0/24`, `10.0.1.0/24`) |
+| Subxarxes privades | 2 (`10.0.2.0/24`, `10.0.3.0/24`) |
+| Internet Gateway | `pt1-5-aranc-igw` · ruta `0.0.0.0/0` |
+| Security Group | HTTP 80 (0.0.0.0/0) · SSH 22 (`var.my_ip`) · ICMP només VPC · egress total |
+| Instàncies | 2 públiques + 2 privades · `t3.micro` · Amazon Linux 2023 |
+| Bucket S3 | `pt1-5-aranc-500051911953-bucket` (condicional) |
+| Recursos creats | **15** (`terraform plan`) / **14 destruïts** (`terraform destroy`) |
+
+---
+
+## Estructura de la carpeta
+
 ```
 pt-1-5/
-├── assets/          # Capturas/diagramas (opcional)
-├── captures/        # Capturas de la ejecución y evidencias
-├── README.md        # Este documento
-├── main.tf          # Recursos principales
-├── variables.tf     # Variables de entrada
-├── outputs.tf       # Salidas
-└── provider.tf      # Configuración del provider AWS
+├── assets/                         # captures de l'execució
+│   ├── 01_terraform_init_validate.png
+│   ├── 02_terraform_plan.png
+│   ├── 03_terraform_apply.png
+│   ├── 04_outputs_verificacion.png
+│   └── 05_terraform_destroy_limpieza.png
+├── README.md                       # aquest document
+├── main.tf                         # recursos principals
+├── variables.tf                    # variables d'entrada
+├── outputs.tf                      # sortides
+└── provider.tf                     # configuració del provider AWS
 ```
 
-## Requisitos previos
-- Terraform >= 1.5
-- AWS CLI v2 configurado
-- Credenciales de AWS Academy Learner Lab (variables de entorno o `~/.aws/credentials`)
+## Requisits previs
 
-## Configuración de credenciales (AWS Academy Learner Lab)
-Antes de ejecutar Terraform hay que pegar las credenciales del Lab en `~/.aws/credentials`:
+- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.5
+- AWS CLI v2 configurat
+- Credencials d'AWS Academy Learner Lab (variables d'entorn o `~/.aws/credentials`)
+
+## Configuració de credencials (AWS Academy Learner Lab)
+
+Abans d'executar Terraform cal configurar les credencials del lab a `~/.aws/credentials`:
 
 ```ini
 [default]
@@ -40,65 +62,80 @@ aws_secret_access_key=...
 aws_session_token=...
 ```
 
-Y la región por defecto en `~/.aws/config`:
+I la regió per defecte a `~/.aws/config`:
 ```ini
 [default]
-region=us-east-1
-output=json
+region = us-east-1
+output = json
 ```
 
-> **Importante:** Las credenciales del Learner Lab son temporales (caducan al acabar la sesión). Hay que renovarlas cada vez que se inicia el laboratorio.
+> **Important:** Les credencials del Learner Lab són temporals (caduquen en acabar la sessió). Cal renovar-les cada vegada que s'inicia el laboratori.
 
-## Paso 1 - Inicialización
+## Passos d'execució
+
+### 1. Inicialització
 ```bash
 cd pt-1-5
 terraform init
 ```
-Descarga el provider `hashicorp/aws` y prepara el directorio de trabajo.
+Descarrega el provider `hashicorp/aws` i prepara el directori de treball.
 
-## Paso 2 - Validación y formato
+### 2. Format i validació
 ```bash
-terraform fmt
+terraform fmt -recursive
 terraform validate
 ```
-`fmt` formatea los ficheros y `validate` comprueba la sintaxis.
+`fmt` formata els fitxers i `validate` comprova la sintaxi.
 
-## Paso 3 - Plan de ejecución
+![terraform init/validate](assets/01_terraform_init_validate.png)
+
+### 3. Pla d'execució
 ```bash
 terraform plan -out=tfplan
 ```
-Muestra los recursos que se crearán (VPC, 4 subnets, IGW, route table, SG, 4 EC2, 1 S3).
+Mostra els recursos que es crearan (VPC, 4 subxarxes, IGW, taula de rutes, SG, 4 EC2, 1 S3).
 
-## Paso 4 - Aplicar la infraestructura
+![terraform plan](assets/02_terraform_plan.png)
+
+### 4. Aplicar la infraestructura
 ```bash
 terraform apply tfplan
 ```
-Crea los recursos en AWS. Al finalizar se muestran los outputs (IDs e IPs de instancias y nombre del bucket).
+Crea els recursos a AWS. En finalitzar es mostren els outputs (IDs i IPs de les instàncies i nom del bucket).
 
-## Paso 5 - Verificación
-- En la consola de AWS (VPC/EC2/S3) se comprueba que los recursos existen y tienen los tags `Project`.
-- Con `terraform output` se listan las IPs públicas/privadas y el nombre del bucket.
+![terraform apply](assets/03_terraform_apply.png)
 
-## Paso 6 - Limpieza (obligatorio en Learner Lab)
+### 5. Verificació
+- A la consola d'AWS (VPC/EC2/S3) es comprova que els recursos existeixen i tenen els tags `Project`.
+- Amb `terraform output` es llisten les IPs públiques/privades i el nom del bucket.
+
+![outputs i verificació](assets/04_outputs_verificacion.png)
+
+### 6. Neteja (obligatori al Learner Lab)
 ```bash
 terraform destroy -auto-approve
 ```
-Elimina todos los recursos creados para dejar el AWS Academy Learner Lab limpio y evitar consumo de crédito.
+Elimina tots els recursos creats per deixar l'AWS Academy Learner Lab net i evitar consum de crèdit.
 
-## Variables destacadas
-| Variable | Descripción | Valor por defecto |
+![destroy i neteja](assets/05_terraform_destroy_limpieza.png)
+
+## Variables destacades
+
+| Variable | Descripció | Valor per defecte |
 |---|---|---|
-| `region` | Región AWS | `us-east-1` |
-| `project_name` | Nombre del proyecto | `pt1-5-aranc` |
-| `instance_count` | Instancias por subnet | `1` |
-| `subnet_count` | Subnets por tipo (pub/priv) | `2` |
-| `instance_type` | Tipo de EC2 | `t3.micro` |
-| `instance_ami` | AMI de la instancia | `ami-0c02fb55956c7d316` |
+| `region` | Regió AWS | `us-east-1` |
+| `project_name` | Nom del projecte | `pt1-5-aranc` |
+| `instance_count` | Instàncies per subnet | `1` |
+| `subnet_count` | Subxarxes per tipus (pub/priv) | `2` |
+| `instance_type` | Tipus d'EC2 | `t3.micro` |
+| `instance_ami` | AMI de la instància | `ami-0c02fb55956c7d316` |
 | `create_s3_bucket` | Crear bucket S3 | `true` |
 | `vpc_cidr` | CIDR de la VPC | `10.0.0.0/16` |
-| `my_ip` | CIDR permitido para SSH | `0.0.0.0/0` |
+| `my_ip` | CIDR permès per a SSH | `0.0.0.0/0` |
 
-## Notas
-- El bucket S3 se nombra con el patrón `<project_name>-<account_id>-bucket` en minúsculas para garantizar unicidad global.
-- Las reglas del Security Group cumplen el enunciado: HTTP abierto, SSH restringido a `my_ip`, ICMP solo desde la VPC interna, y egress total.
-- Se usa `depends_on` en la route table, las asociaciones y las instancias para garantizar un orden de creación correcto.
+## Notes
+
+- El bucket S3 es nomena amb el patró `<project_name>-<account_id>-bucket` en minúscules per garantir unicitat global.
+- Les regles del Security Group compleixen l'enunciat: HTTP obert, SSH restringit a `my_ip`, ICMP només des de la VPC interna, i egress total.
+- Es fa servir `depends_on` a la taula de rutes, les associacions i les instàncies per garantir un ordre de creació correcte.
+- **Incidència Learner Lab:** el bucket S3 es va crear correctament, però el provider va fallar en llegir `GetObjectLockConfiguration` per una SCP del laboratori. Es va resoldre traient el bucket de l'estat (`terraform state rm`) i eliminant-lo manualment amb `aws s3 rb --force` abans del `destroy`. La resta de recursos (14) es van destruir correctament.
